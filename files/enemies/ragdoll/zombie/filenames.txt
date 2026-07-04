@@ -1,0 +1,12 @@
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/upper_torso.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/lower_torso.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/right_thigh.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/right_foot.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/right_arm.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/right_hand.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/left_thigh.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/left_foot.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/left_arm.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/left_hand.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/head.png
+mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/tail.png

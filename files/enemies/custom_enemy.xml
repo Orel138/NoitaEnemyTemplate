@@ -1,0 +1,247 @@
+<!--
+
+	Custom enemy template.
+
+	It inherits from "base_enemy_basic.xml" (a walking, melee humanoid, like the
+	zombie) and overrides only the components you will most likely want to tweak.
+	Every component listed inside <Base> MUST already exist in the base entity,
+	otherwise the game throws an error. Your own extra components go OUTSIDE <Base>.
+
+	This template is a HOSTILE melee enemy (like a zombie): it hunts the player,
+	attacks in melee, and uses its own custom sprite. For a friendly / pacific
+	creature that reuses an existing game sprite, see the sibling NoitaMobTemplate.
+
+	Base enemy files you can inherit from instead:
+	  data/entities/base_enemy_basic.xml   -> walks on the ground (this template)
+	  data/entities/base_enemy_flying.xml  -> flies / hovers (see the flying block below)
+	  data/entities/base_enemy_robot.xml   -> robotic enemy (no blood, sparks, etc.)
+
+ -->
+
+<Entity tags="teleportable_NOT,enemy" name="Template Enemy">
+
+	<Base file="data/entities/base_enemy_basic.xml">
+
+		<!--
+			AnimalAIComponent: the "brain". Controls detection, movement and attacks.
+			Full list of fields is in tools_modding/component_documentation.txt
+
+			This template is configured as a HOSTILE melee enemy: it detects the
+			player, chases (preferred_job="JobDefault") and bites in melee. To make
+			a pacific creature instead, disable the attacks, set aggressiveness to 0
+			and use preferred_job="Escaping" (that is what NoitaMobTemplate does).
+
+			preferred_job = what the creature does when idle. Common values:
+			  "JobDefault" -> chase/attack the target (hostile, used here).
+			  "Escaping"   -> flees from threats (timid animal).
+			  "JobIdle"    -> mostly stands around.
+			  "Wander"     -> wanders randomly.
+			  ""           -> no job (stays put).
+
+			Field meanings:
+			  creature_detection_range_x/y : how far (px) it senses the player.
+			  attack_melee_enabled         : 1/0 toggle for the melee bite.
+			  attack_melee_damage_min/max  : damage per hit, in quarter-hearts
+			                                 (0.2..0.4 here = a light nibble).
+			  attack_melee_max_distance    : melee reach in pixels.
+			  attack_melee_frames_between  : cooldown between bites (60 frames = 1s).
+			  attack_dash_enabled          : 1 = lunges toward the target.
+			  attack_ranged_enabled        : 1 = shoots (see the ranged block below).
+			  aggressiveness_min/max       : 0 = never initiates; higher = more likely
+			                                 to attack on sight (0..100 range).
+			  escape_if_damaged_probability: 0..100 chance to flee when hit (0 = never).
+		 -->
+		<AnimalAIComponent
+			preferred_job="JobDefault"
+			creature_detection_range_x="200"
+			creature_detection_range_y="200"
+			attack_melee_enabled="1"
+			attack_melee_damage_min="0.2"
+			attack_melee_damage_max="0.4"
+			attack_melee_max_distance="10"
+			attack_melee_frames_between="20"
+			attack_dash_enabled="0"
+			attack_ranged_enabled="0"
+			food_material="meat"
+			needs_food="0"
+			sense_creatures="1"
+			can_fly="0"
+			aggressiveness_min="10"
+			aggressiveness_max="100"
+			escape_if_damaged_probability="0" >
+		</AnimalAIComponent>
+
+		<!--
+			To turn this into a RANGED enemy (shoots projectiles), instead set
+			attack_ranged_enabled="1" above and point it at a projectile entity:
+
+			attack_ranged_entity_file="data/entities/projectiles/acidshot.xml"
+			attack_ranged_min_distance="30"
+			attack_ranged_max_distance="180"
+			attack_ranged_frames_between="40"
+			attack_ranged_offset_x="0"
+			attack_ranged_offset_y="-4"
+		 -->
+
+		<!--
+			DamageModelComponent: health, blood, ragdoll and material weaknesses.
+			The enemy dies (and ragdolls) when hp reaches 0. hp is in "quarter-hearts",
+			so hp="1" is roughly 25 in-game HP.
+
+			  hp                : max health. 0.5 = fragile, 25 = a mini-boss.
+			  blood_material    : substance that spills when hurt. Examples the game
+			                      uses: blood, blood_cold, blood_worm, oil, slime, acid, 
+								  gold, fire.
+			  blood_spray_material : usually the same as blood_material.
+			  ragdoll_material  : material the corpse's physics body is made of (its
+			                      look comes from the ragdoll PNGs). "meat" = ordinary
+			                      fleshy corpse.
+			  ragdoll_filenames_file : list of the corpse-part PNGs. This template
+			                      ships its OWN local copy under ragdoll/zombie/,
+			                      recoloured to match the enemy sprite, so you can edit it.
+			  air_needed        : 1 = drowns underwater, 0 = can breathe anywhere.
+
+			<damage_multipliers> tunes weakness/resistance per damage type
+			(1.0 = normal, >1 = extra damage taken, 0 = immune). Available types:
+			  melee, projectile, explosion, fire, ice, drill, slice, electricity,
+			  poison, radioactive, physics_hit, holy, curse.
+		 -->
+		<DamageModelComponent
+			hp="0.5"
+			blood_material="oil"
+			blood_spray_material="oil"
+			ragdoll_material="meat"
+			ragdoll_filenames_file="mods/NoitaEnemyTemplate/files/enemies/ragdoll/zombie/filenames.txt"
+			blood_sprite_directional="data/particles/bloodsplatters/bloodsplatter_directional_$[1-3].xml"
+			blood_sprite_large="data/particles/bloodsplatters/bloodsplatter_$[1-3].xml"
+			air_needed="1" >
+			<damage_multipliers
+				fire="0"
+				ice="1.0"
+				explosion="0"
+				holy="1.0" >
+			</damage_multipliers>
+		</DamageModelComponent>
+
+		<!--
+			SpriteComponent: the visible animated sprite.
+			image_file points to the sprite metadata xml (NOT directly to the .png).
+			This template uses its OWN sprite (custom_enemy_gfx.xml), which reuses the
+			zombie animation layout so the AI finds the animation names it expects
+			(stand, walk, attack, hurt, ...). Because that sprite already carries the
+			same internal offset as the game zombie (8.5 / 15), no SpriteComponent
+			offset is needed here.
+
+			Fields you can set:
+			  image_file : path to the sprite metadata xml (mod path for local art).
+			  offset_x/y : nudge the sprite so its feet touch the ground. Leave at 0
+			               when the metadata xml already offsets the art (as here).
+			  z_index    : draw order. Negative = behind most things, positive = in
+			               front. -1 keeps the enemy just behind the player.
+			  alpha      : 0..1 opacity (1 = solid).
+		 -->
+		<SpriteComponent
+			image_file="mods/NoitaEnemyTemplate/files/enemies/custom_enemy_gfx.xml"
+			z_index="-1" >
+		</SpriteComponent>
+
+		<!--
+			GenomeDataComponent: how this creature relates to others (who it fights,
+			who it fears). Herds and their relations live in
+			data/scripts/genome_relations.csv.
+
+			  herd_id : the "team".
+			    "-1"         -> the default hostile herd (attacks the player), used here.
+			    "player"     -> friendly to you (a companion).
+			    "player_pet" -> tamed pet herd.
+			    any name     -> creatures sharing a herd_id do not fight each other;
+			                    relations to other herds come from genome_relations.csv.
+			  food_chain_rank : who preys on whom. Higher rank hunts lower rank when
+			                    is_predator="1".
+			  is_predator     : 1 = actively hunts weaker creatures, 0 = never hunts.
+		 -->
+		<GenomeDataComponent
+			herd_id="-1"
+			food_chain_rank="10"
+			is_predator="1" >
+		</GenomeDataComponent>
+
+		<!--
+			CharacterPlatformingComponent: movement / physics feel.
+		 -->
+		<CharacterPlatformingComponent
+			accel_x="0.3"
+			pixel_gravity="600"
+			jump_velocity_y="-8"
+			run_velocity="15"
+			velocity_min_y="-500"
+			velocity_max_y="500"
+			run_animation_velocity_switching_enabled="1"
+			run_animation_velocity_switching_threshold="50" >
+		</CharacterPlatformingComponent>
+
+		<!--
+			HitboxComponent: the area that receives hits (spells, kicks, etc.).
+			Keep it roughly matched to the visible sprite.
+		 -->
+		<HitboxComponent
+			aabb_min_x="-6.5"
+			aabb_max_x="6.5"
+			aabb_min_y="-10"
+			aabb_max_y="3" >
+		</HitboxComponent>
+
+		<!--
+			CameraBoundComponent: limits how many copies stay active near the camera.
+		 -->
+		<CameraBoundComponent
+			max_count="20"
+			distance="160000" >
+		</CameraBoundComponent>
+
+	</Base>
+
+	<!-- ================= Your own additions go below (outside <Base>) ================= -->
+
+	<!--
+		Drops gold when killed. This is optional; base_humanoid already runs
+		drop_money.lua on death, so this mostly controls the amount.
+	 -->
+	<LuaComponent
+		execute_every_n_frame="-1"
+		script_death="data/scripts/items/drop_money.lua"
+		remove_after_executed="1" >
+	</LuaComponent>
+
+	<!--
+		Optional: makes this enemy drop a random item/wand chest on death.
+		Uncomment to enable.
+	 -->
+	<!--
+	<ItemChestComponent
+		enemy_drop="1"
+		item_count_min="1"
+		item_count_max="2"
+		level="1" >
+	</ItemChestComponent>
+	-->
+
+	<!--
+		Optional: a small light so the enemy is visible in dark biomes.
+		Uncomment to enable.
+	 -->
+	<!--
+	<LightComponent
+		radius="70"
+		r="255" g="200" b="120" >
+	</LightComponent>
+	-->
+
+</Entity>
+
+<!--
+	FLYING VARIANT
+	To make a flying enemy, base it on base_enemy_flying.xml instead and set
+	can_fly="1" on both AnimalAIComponent and PathFindingComponent. See
+	data/entities/animals/acidshooter.xml for a complete ranged + flying example.
+ -->
